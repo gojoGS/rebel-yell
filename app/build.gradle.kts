@@ -17,6 +17,17 @@ val localProperties = Properties().apply {
 }
 val localSonioxToken = localProperties.getProperty("soniox.token").orEmpty()
 
+// Release signing comes from the same git-ignored file locally, and from
+// repository secrets in CI (the workflow writes these keys before building).
+val releaseStoreFile = localProperties.getProperty("signing.storeFile").orEmpty()
+val releaseStorePassword = localProperties.getProperty("signing.storePassword").orEmpty()
+val releaseKeyAlias = localProperties.getProperty("signing.keyAlias").orEmpty()
+val releaseKeyPassword = localProperties.getProperty("signing.keyPassword").orEmpty()
+val hasReleaseSigning = releaseStoreFile.isNotBlank() &&
+    releaseStorePassword.isNotBlank() &&
+    releaseKeyAlias.isNotBlank() &&
+    releaseKeyPassword.isNotBlank()
+
 android {
     namespace = "com.rebelyell"
     compileSdk = 36
@@ -35,12 +46,26 @@ android {
         buildConfigField("String", "SONIOX_TOKEN", "\"\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             buildConfigField("String", "SONIOX_TOKEN", "\"$localSonioxToken\"")
         }
         release {
             isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
