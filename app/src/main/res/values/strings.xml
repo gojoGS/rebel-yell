@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rebel Yell</string>
+    <string name="accessibility_service_label">Rebel Yell bubble</string>
+    <string name="accessibility_service_description">Shows a floating dictation bubble when you focus a text field, then inserts the transcript using Soniox. Rebel Yell only reads the focused text field and never stores what you type.</string>
+    <string name="notification_channel_name">Dictation</string>
+    <string name="notification_channel_description">Shows when the microphone is recording</string>
+    <string name="notification_title">Rebel Yell is listening</string>
+    <string name="notification_stop">Stop</string>
+    <string name="notification_error_title">Dictation failed</string>
+</resources>
