@@ -80,6 +80,7 @@ fun OnboardingScreen(
     status: SetupStatus,
     microphoneBlocked: Boolean,
     notificationsBlocked: Boolean,
+    accessibilityDropped: Boolean = false,
     onOpenAccessibility: () -> Unit,
     onRequestMicrophone: () -> Unit,
     onRequestNotifications: () -> Unit,
@@ -92,6 +93,18 @@ fun OnboardingScreen(
         !status.microphone -> 1
         !status.notifications -> 2
         else -> 3
+    }
+
+    val accessibilityStep = if (accessibilityDropped) {
+        steps[0].copy(
+            body = "The service is still listed as on in Settings, but Android dropped it — " +
+                "memory cleaners (MIUI's OneKeyClean does this) and killed processes leave " +
+                "it broken until it is toggled. Open Settings, turn “Rebel Yell bubble” " +
+                "off and on again, then come back.",
+            footnote = "Rebooting the phone also brings the bubble back.",
+        )
+    } else {
+        steps[0]
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { inner ->
@@ -117,7 +130,7 @@ fun OnboardingScreen(
                     if (step == 3) {
                         Finished()
                     } else {
-                        StepBody(steps[step])
+                        StepBody(if (step == 0) accessibilityStep else steps[step])
                     }
                 }
             }

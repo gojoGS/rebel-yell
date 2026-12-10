@@ -18,7 +18,9 @@ import androidx.core.content.ContextCompat
 import com.rebelyell.settings.AppSettings
 import com.rebelyell.settings.SettingsStore
 import com.rebelyell.settings.areNotificationsEnabled
+import com.rebelyell.settings.hasAccessibilityServiceHeartbeat
 import com.rebelyell.settings.hasRequestedPermission
+import com.rebelyell.settings.isAccessibilityServiceAlive
 import com.rebelyell.settings.isAccessibilityServiceEnabled
 import com.rebelyell.settings.isOnboardingComplete
 import com.rebelyell.settings.markPermissionRequested
@@ -34,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private val statusState = mutableStateOf(SetupStatus())
     private val microphoneBlockedState = mutableStateOf(false)
     private val notificationsBlockedState = mutableStateOf(false)
+    private val accessibilityDroppedState = mutableStateOf(false)
     private val onboardingDoneState = mutableStateOf(false)
 
     private val permissionLauncher = registerForActivityResult(
@@ -60,6 +63,7 @@ class MainActivity : ComponentActivity() {
                         status = status,
                         microphoneBlocked = microphoneBlockedState.value,
                         notificationsBlocked = notificationsBlockedState.value,
+                        accessibilityDropped = accessibilityDroppedState.value,
                         onOpenAccessibility = { openAccessibilitySettings() },
                         onRequestMicrophone = { requestMicrophone() },
                         onRequestNotifications = { requestNotifications() },
@@ -103,14 +107,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshStatus() {
+        val accessibilityEnabled = isAccessibilityServiceEnabled(this)
+        val accessibilityAlive = accessibilityEnabled && isAccessibilityServiceAlive(this)
         statusState.value = SetupStatus(
-            accessibility = isAccessibilityServiceEnabled(this),
+            accessibility = accessibilityAlive,
             microphone = ContextCompat.checkSelfPermission(
                 this,
                 Manifest.permission.RECORD_AUDIO,
             ) == PackageManager.PERMISSION_GRANTED,
             notifications = areNotificationsEnabled(this),
         )
+        accessibilityDroppedState.value = accessibilityEnabled &&
+            hasAccessibilityServiceHeartbeat(this) &&
+            !accessibilityAlive
         microphoneBlockedState.value = isPermanentlyDenied(Manifest.permission.RECORD_AUDIO)
         notificationsBlockedState.value = isPermanentlyDenied(
             Manifest.permission.POST_NOTIFICATIONS,

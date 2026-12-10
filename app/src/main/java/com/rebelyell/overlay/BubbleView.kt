@@ -55,13 +55,14 @@ class BubbleView(
     }
 
     init {
-        layoutParams = LayoutParams(dp(64), dp(64), Gravity.CENTER)
+        // The window matches the circle exactly: no shadow margin, so no
+        // invisible touch halo around the bubble.
+        layoutParams = LayoutParams(dp(SIZE_DP), dp(SIZE_DP), Gravity.CENTER)
         clipChildren = false
         clipToPadding = false
 
-        bubble.layoutParams = LayoutParams(dp(56), dp(56), Gravity.CENTER)
+        bubble.layoutParams = LayoutParams(dp(SIZE_DP), dp(SIZE_DP), Gravity.CENTER)
         bubble.background = ContextCompat.getDrawable(context, R.drawable.bg_bubble_idle)
-        bubble.elevation = dp(10).toFloat()
         addView(bubble)
 
         icon.layoutParams = LayoutParams(dp(24), dp(24), Gravity.CENTER)
@@ -241,6 +242,9 @@ class BubbleView(
         (value * resources.displayMetrics.density).roundToInt()
 
     companion object {
+        /** Visible circle size; also the overlay window and touch size. */
+        const val SIZE_DP = 56
+
         fun createParams(): WindowManager.LayoutParams =
             WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,

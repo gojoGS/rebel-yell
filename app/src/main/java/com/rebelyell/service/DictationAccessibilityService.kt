@@ -21,11 +21,15 @@ import com.rebelyell.MainActivity
 import com.rebelyell.overlay.BubbleView
 import com.rebelyell.settings.SettingsStore
 import com.rebelyell.settings.isReadyToDictate
+import com.rebelyell.settings.markAccessibilityServiceAlive
+import com.rebelyell.settings.markAccessibilityServiceStopped
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -50,6 +54,7 @@ class DictationAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         observeDictation()
+        startHeartbeat()
         // The service can be recreated while a field is already focused; no
         // focus event follows, so look at the current focus once.
         scheduleEvaluate(300)
@@ -106,8 +111,24 @@ class DictationAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         removeBubble()
+        markAccessibilityServiceStopped(this)
         scope.cancel()
         super.onDestroy()
+    }
+
+    /**
+     * Android and OEM cleaners can kill the `process` without calling
+     * [onDestroy], and the system then refuses to rebind the service. The
+     * heartbeat lets the UI recognise that state instead of assuming the
+     * service from settings is usable.
+     */
+    private fun startHeartbeat() {
+        scope.launch {
+            while (isActive) {
+                markAccessibilityServiceAlive(this@DictationAccessibilityService)
+                delay(HEARTBEAT_INTERVAL_MS)
+            }
+        }
     }
 
     private fun observeDictation() {
@@ -238,7 +259,7 @@ class DictationAccessibilityService : AccessibilityService() {
     /** Puts the bubble above the keyboard, on the right edge. */
     private fun placeAboveKeyboard(params: WindowManager.LayoutParams) {
         val metrics = resources.displayMetrics
-        val size = dp(BUBBLE_SIZE_DP)
+        val size = dp(BubbleView.SIZE_DP)
         val top = imeTop() ?: (metrics.heightPixels * 0.58f).roundToInt()
         params.x = metrics.widthPixels - size - dp(8)
         params.y = (top - size - dp(12)).coerceAtLeast(dp(16))
@@ -247,7 +268,7 @@ class DictationAccessibilityService : AccessibilityService() {
     /** Keeps a dragged bubble from covering the keyboard when the IME moves. */
     private fun nudgeAboveKeyboard(params: WindowManager.LayoutParams) {
         val top = imeTop() ?: return
-        val size = dp(BUBBLE_SIZE_DP)
+        val size = dp(BubbleView.SIZE_DP)
         if (params.y + size > top - dp(4)) {
             params.y = (top - size - dp(12)).coerceAtLeast(dp(16))
             bubble?.let { windowManager?.updateViewLayout(it, params) }
@@ -413,6 +434,6 @@ class DictationAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "RebelYellA11y"
-        private const val BUBBLE_SIZE_DP = 64
+        private const val HEARTBEAT_INTERVAL_MS = 30_000L
     }
 }
