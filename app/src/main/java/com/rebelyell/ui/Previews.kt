@@ -110,6 +110,7 @@ private fun SetupFreshPreview() {
             onGrantMicrophone = noop,
             onGrantNotifications = noop,
             onOpenAccessibility = noop,
+            onUpdateViaObtainium = noop,
         )
     }
 }

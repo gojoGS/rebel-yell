@@ -1,6 +1,7 @@
 package com.rebelyell
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
                         onGrantMicrophone = { requestMicrophone() },
                         onGrantNotifications = { requestNotifications() },
                         onOpenAccessibility = { openAccessibilitySettings() },
+                        onUpdateViaObtainium = { addToObtainium() },
                     )
                 }
             }
@@ -179,4 +181,24 @@ class MainActivity : ComponentActivity() {
             Intent(Intent.ACTION_VIEW, Uri.parse("https://console.soniox.com")),
         )
     }
+
+    /**
+     * Hands the repo to Obtainium as a source; Obtainium shows its Add App
+     * confirmation, so the user does not have to paste the URL by hand.
+     */
+    private fun addToObtainium() {
+        val config = """{"id":"com.rebelyell","url":"$REPO_URL","author":"gojoGS","name":"Rebel Yell"}"""
+        val deepLink = Uri.parse("obtainium://app/${Uri.encode(config)}")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, deepLink))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(
+                this,
+                "Install Obtainium to get updates for Rebel Yell.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
 }
+
+private const val REPO_URL = "https://github.com/gojoGS/rebel-yell"

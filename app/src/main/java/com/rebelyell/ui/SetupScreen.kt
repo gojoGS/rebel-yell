@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -87,6 +88,7 @@ fun SetupScreen(
     onGrantMicrophone: () -> Unit,
     onGrantNotifications: () -> Unit,
     onOpenAccessibility: () -> Unit,
+    onUpdateViaObtainium: () -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -188,6 +190,28 @@ fun SetupScreen(
                         Text("Save settings", fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(10.dp))
+                }
+            }
+
+            item {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    OutlinedButton(
+                        onClick = onUpdateViaObtainium,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Icon(Icons.Filled.SystemUpdate, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Update via Obtainium", fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Adds gojoGS/rebel-yell as a source, so new builds arrive there.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
@@ -411,6 +435,7 @@ private fun SetupReadyPreview() {
             onGrantMicrophone = noop,
             onGrantNotifications = noop,
             onOpenAccessibility = noop,
+            onUpdateViaObtainium = noop,
         )
     }
 }
