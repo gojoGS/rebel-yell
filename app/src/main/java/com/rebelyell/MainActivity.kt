@@ -98,6 +98,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // The bubble can toggle smart dictation while this screen sits in the
+        // background; keep the switch in sync without discarding other edits.
+        val stored = SettingsStore.load(this)
+        if (stored.smartDictation != settingsState.value.smartDictation) {
+            settingsState.value = settingsState.value.copy(smartDictation = stored.smartDictation)
+        }
         refreshStatus()
     }
 

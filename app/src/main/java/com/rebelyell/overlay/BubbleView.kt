@@ -47,6 +47,7 @@ class BubbleView(
     private var longPressed = false
     private var pulse: ValueAnimator? = null
     private var state = State.IDLE
+    private var smartMode = false
 
     private val longPressRunnable = Runnable {
         longPressed = true
@@ -84,12 +85,31 @@ class BubbleView(
         setState(State.IDLE)
     }
 
+    /** Smart dictation gets a peach idle bubble instead of the dark grey one. */
+    fun setSmartMode(enabled: Boolean) {
+        if (smartMode == enabled) return
+        smartMode = enabled
+        if (state == State.IDLE) {
+            applyIdleBackground()
+            contentDescription = idleDescription()
+        }
+    }
+
+    private fun applyIdleBackground() {
+        bubble.setBackgroundResource(
+            if (smartMode) R.drawable.bg_bubble_smart_idle else R.drawable.bg_bubble_idle,
+        )
+    }
+
+    private fun idleDescription(): String =
+        if (smartMode) "Start smart dictation" else "Start dictation"
+
     fun setState(newState: State) {
         if (state == newState) return
         state = newState
         when (newState) {
             State.IDLE -> {
-                bubble.setBackgroundResource(R.drawable.bg_bubble_idle)
+                applyIdleBackground()
                 icon.setImageResource(R.drawable.ic_mic)
                 icon.visibility = View.VISIBLE
                 progress.visibility = View.GONE
@@ -120,7 +140,7 @@ class BubbleView(
             }
         }
         contentDescription = when (newState) {
-            State.IDLE -> "Start dictation"
+            State.IDLE -> idleDescription()
             State.CONNECTING -> "Connecting to Soniox"
             State.RECORDING -> "Stop dictation"
             State.FINALIZING -> "Finishing transcript"

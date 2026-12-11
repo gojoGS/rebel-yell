@@ -169,20 +169,33 @@ fun SetupScreen(
                     )
 
                     Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Show the bubble", fontWeight = FontWeight.SemiBold)
-                        }
-                        Switch(
-                            checked = settings.enabled,
-                            onCheckedChange = {
-                                onSettingsChange(settings.copy(enabled = it))
-                            },
+                    ToggleRow(
+                        title = "Smart dictation",
+                        subtitle = "Removes fillers, stutters and self-corrections with Gemini.",
+                        checked = settings.smartDictation,
+                        onCheckedChange = {
+                            onSettingsChange(settings.copy(smartDictation = it))
+                        },
+                    )
+                    if (settings.smartDictation) {
+                        Spacer(Modifier.height(10.dp))
+                        GeminiKeyField(settings, onSettingsChange)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Each transcript is sent to Gemini Flash-Lite after you stop.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+
+                    Spacer(Modifier.height(10.dp))
+                    ToggleRow(
+                        title = "Show the bubble",
+                        checked = settings.enabled,
+                        onCheckedChange = {
+                            onSettingsChange(settings.copy(enabled = it))
+                        },
+                    )
 
                     Spacer(Modifier.height(18.dp))
                     Button(
@@ -190,7 +203,7 @@ fun SetupScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
-                        enabled = settings.apiKey.isNotBlank(),
+                        enabled = settings.isConfigured,
                         shape = RoundedCornerShape(16.dp),
                     ) {
                         Icon(Icons.Filled.Save, contentDescription = null)
@@ -355,13 +368,41 @@ private fun ApiKeyField(
     settings: AppSettings,
     onSettingsChange: (AppSettings) -> Unit,
 ) {
-    var visible by rememberSaveable { mutableStateOf(false) }
-    OutlinedTextField(
+    SecretField(
         value = settings.apiKey,
+        label = "Soniox API key",
+        placeholder = "Paste your key",
         onValueChange = { onSettingsChange(settings.copy(apiKey = it.trim())) },
+    )
+}
+
+@Composable
+private fun GeminiKeyField(
+    settings: AppSettings,
+    onSettingsChange: (AppSettings) -> Unit,
+) {
+    SecretField(
+        value = settings.geminiApiKey,
+        label = "Gemini API key",
+        placeholder = "Paste your key",
+        onValueChange = { onSettingsChange(settings.copy(geminiApiKey = it.trim())) },
+    )
+}
+
+@Composable
+private fun SecretField(
+    value: String,
+    label: String,
+    placeholder: String,
+    onValueChange: (String) -> Unit,
+) {
+    var visible by rememberSaveable(label) { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
-        label = { Text("Soniox API key") },
-        placeholder = { Text("Paste your key") },
+        label = { Text(label) },
+        placeholder = { Text(placeholder) },
         leadingIcon = {
             Icon(Icons.Filled.Key, contentDescription = null)
         },
@@ -385,6 +426,33 @@ private fun ApiKeyField(
         ),
         shape = RoundedCornerShape(14.dp),
     )
+}
+
+@Composable
+private fun ToggleRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtitle: String? = null,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            if (subtitle != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
 }
 
 @Composable
@@ -450,8 +518,10 @@ private fun SetupReadyPreview() {
         SetupScreen(
             settings = AppSettings(
                 apiKey = "snx_preview_key",
+                geminiApiKey = "gemini_preview_key",
                 languages = listOf("hu"),
                 terms = listOf("Rebel Yell", "Soniox", "dictation"),
+                smartDictation = true,
             ),
             status = SetupStatus(accessibility = true, microphone = true, notifications = true),
             onSettingsChange = {},

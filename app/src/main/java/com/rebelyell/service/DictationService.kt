@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.rebelyell.audio.PcmRecorder
+import com.rebelyell.gemini.GeminiCleanupClient
 import com.rebelyell.settings.SettingsStore
 import com.rebelyell.settings.languageSummary
 import com.rebelyell.soniox.SonioxRealtimeClient
@@ -29,6 +30,8 @@ class DictationService : Service() {
     private var finishing = false
     private var delivered = false
     private var pendingStop = false
+    private var cleaning = false
+    private var cleanup: GeminiCleanupClient? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -47,6 +50,10 @@ class DictationService : Service() {
         val settings = SettingsStore.load(this)
         if (settings.apiKey.isBlank()) {
             fail("Add your Soniox API key in Rebel Yell.")
+            return
+        }
+        if (settings.smartDictation && settings.geminiApiKey.isBlank()) {
+            fail("Add your Gemini API key in Rebel Yell for smart dictation.")
             return
         }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) !=
@@ -151,7 +158,11 @@ class DictationService : Service() {
         }, FINALIZE_TIMEOUT_MS)
     }
 
-    private fun cancelDictation() {        delivered = true
+    private fun cancelDictation() {
+        delivered = true
+        cleaning = false
+        cleanup?.cancel()
+        cleanup = null
         recorder?.stop()
         recorder = null
         client?.cancel()
@@ -162,12 +173,39 @@ class DictationService : Service() {
 
     private fun completeSession(text: String) {
         if (delivered) return
+        val settings = SettingsStore.load(this)
+        if (!settings.smartDictation ||
+            text.isBlank() ||
+            settings.geminiApiKey.isBlank()
+        ) {
+            finishSession(text)
+            return
+        }
+
+        // The STT result is in. Hold the foreground service open while
+        // Gemini cleans the text, and fall back to the raw transcript if
+        // cleanup fails, so a dictionary word or a name is never lost.
         delivered = true
+        cleaning = true
         recorder?.stop()
         recorder = null
+        client?.cancel()
         client = null
-        DictationBus.complete(text)
-        teardown()
+        handler.removeCallbacksAndMessages(null)
+        DictationBus.setPhase(DictationPhase.Finalizing)
+        DictationBus.setPartial("")
+
+        val cleaner = GeminiCleanupClient(settings.geminiApiKey)
+        cleanup = cleaner
+        cleaner.clean(text) { result ->
+            handler.post {
+                if (!cleaning) return@post
+                cleaning = false
+                cleanup = null
+                DictationBus.complete(result.getOrDefault(text))
+                teardown()
+            }
+        }
     }
 
     private fun fail(message: String) {
@@ -222,6 +260,9 @@ class DictationService : Service() {
     }
 
     override fun onDestroy() {
+        cleaning = false
+        cleanup?.cancel()
+        cleanup = null
         handler.removeCallbacksAndMessages(null)
         recorder?.stop()
         recorder = null

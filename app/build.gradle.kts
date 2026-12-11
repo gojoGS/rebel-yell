@@ -16,6 +16,7 @@ val localProperties = Properties().apply {
     }
 }
 val localSonioxToken = localProperties.getProperty("soniox.token").orEmpty()
+val localGeminiToken = localProperties.getProperty("gemini.token").orEmpty()
 
 // Release signing comes from the same git-ignored file locally, and from
 // repository secrets in CI (the workflow writes these keys before building).
@@ -44,6 +45,7 @@ android {
         }
 
         buildConfigField("String", "SONIOX_TOKEN", "\"\"")
+        buildConfigField("String", "GEMINI_TOKEN", "\"\"")
     }
 
     signingConfigs {
@@ -60,6 +62,7 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "SONIOX_TOKEN", "\"$localSonioxToken\"")
+            buildConfigField("String", "GEMINI_TOKEN", "\"$localGeminiToken\"")
         }
         release {
             isMinifyEnabled = false

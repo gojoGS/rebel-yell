@@ -223,7 +223,8 @@ class DictationAccessibilityService : AccessibilityService() {
     }
 
     private fun showBubble() {
-        if (!SettingsStore.load(this).enabled || !isReadyToDictate(this)) {
+        val settings = SettingsStore.load(this)
+        if (!settings.enabled || !isReadyToDictate(this)) {
             hideBubble()
             return
         }
@@ -232,10 +233,11 @@ class DictationAccessibilityService : AccessibilityService() {
         val params = bubbleParams ?: BubbleView.createParams().also { bubbleParams = it }
         val view = bubble ?: BubbleView(this, wm, params).also { created ->
             created.onTap = { onBubbleTap() }
-            created.onLongPress = { openApp() }
+            created.onLongPress = { toggleSmartDictation() }
             bubble = created
             placeAboveKeyboard(params)
         }
+        view.setSmartMode(settings.smartDictation)
 
         if (!bubbleAttached) {
             placeAboveKeyboard(params)
@@ -313,8 +315,13 @@ class DictationAccessibilityService : AccessibilityService() {
 
             else -> {
                 val settings = SettingsStore.load(this)
-                if (!settings.isConfigured) {
+                if (settings.apiKey.isBlank()) {
                     toast("Add your Soniox API key in Rebel Yell.")
+                    openApp()
+                    return
+                }
+                if (settings.smartDictation && settings.geminiApiKey.isBlank()) {
+                    toast("Add your Gemini API key in Rebel Yell for smart dictation.")
                     openApp()
                     return
                 }
@@ -333,6 +340,24 @@ class DictationAccessibilityService : AccessibilityService() {
                 }
             }
         }
+    }
+
+    /**
+     * Long-press toggles smart dictation without opening the app. Settings are
+     * written immediately so the next session uses the new mode.
+     */
+    private fun toggleSmartDictation() {
+        if (isSessionActive()) return
+        val settings = SettingsStore.load(this)
+        val enabled = !settings.smartDictation
+        if (enabled && settings.geminiApiKey.isBlank()) {
+            toast("Add your Gemini API key in Rebel Yell first.")
+            openApp()
+            return
+        }
+        SettingsStore.save(this, settings.copy(smartDictation = enabled))
+        bubble?.setSmartMode(enabled)
+        toast(if (enabled) "Smart dictation on" else "Smart dictation off")
     }
 
     private fun insertTranscript(raw: String) {
