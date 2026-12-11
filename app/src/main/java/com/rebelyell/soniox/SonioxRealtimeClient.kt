@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
  */
 class SonioxRealtimeClient(
     private val apiKey: String,
-    private val language: String,
+    private val languages: List<String>,
     private val terms: List<String>,
     private val listener: Listener,
 ) {
@@ -170,8 +170,11 @@ class SonioxRealtimeClient(
         put("sample_rate", SAMPLE_RATE)
         put("num_channels", 1)
         put("client_reference_id", "rebel-yell-android")
-        if (language.isNotBlank()) {
-            put("language_hints", JSONArray().put(language))
+        val hints = languages.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (hints.isNotEmpty()) {
+            // Hints only bias recognition; Soniox still detects other languages
+            // and handles mixed-language speech in the same session.
+            put("language_hints", JSONArray(hints))
         }
         // Dictation, not a voice agent: a pause is the user thinking, not the end
         // of a turn. Endpointing finalizes segments early and produces the

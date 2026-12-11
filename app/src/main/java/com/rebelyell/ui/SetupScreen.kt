@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -64,11 +65,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.rebelyell.settings.AppSettings
 import com.rebelyell.settings.SettingsStore
-import com.rebelyell.settings.languageLabel
+import com.rebelyell.settings.languageSummary
 import com.rebelyell.settings.supportedLanguages
 
 data class SetupStatus(
@@ -140,6 +142,12 @@ fun SetupScreen(
                     ApiKeyField(settings, onSettingsChange)
                     Spacer(Modifier.height(10.dp))
                     LanguagePicker(settings, onSettingsChange)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Pick one or more. Soniox biases toward them and still recognizes mixed-language speech.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
 
                     Spacer(Modifier.height(14.dp))
                     var termsText by rememberSaveable {
@@ -396,9 +404,11 @@ private fun LanguagePicker(
             Icon(Icons.Filled.Language, contentDescription = null)
             Spacer(Modifier.width(10.dp))
             Text(
-                languageLabel(settings.language),
+                languageSummary(settings.languages),
                 modifier = Modifier.weight(1f),
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
         }
@@ -407,11 +417,25 @@ private fun LanguagePicker(
             onDismissRequest = { expanded = false },
         ) {
             supportedLanguages.forEach { language ->
+                val selected = language.code in settings.languages
                 DropdownMenuItem(
                     text = { Text(language.label) },
+                    leadingIcon = {
+                        // The row handles the toggle; a live checkbox would
+                        // eat the click and leave the menu open inconsistently.
+                        Checkbox(checked = selected, onCheckedChange = null)
+                    },
                     onClick = {
-                        expanded = false
-                        onSettingsChange(settings.copy(language = language.code))
+                        val next = if (selected) {
+                            settings.languages - language.code
+                        } else {
+                            settings.languages + language.code
+                        }
+                        // At least one hint keeps the default deterministic;
+                        // clearing all would silently switch to auto-detect.
+                        if (next.isNotEmpty()) {
+                            onSettingsChange(settings.copy(languages = next))
+                        }
                     },
                 )
             }
@@ -426,7 +450,7 @@ private fun SetupReadyPreview() {
         SetupScreen(
             settings = AppSettings(
                 apiKey = "snx_preview_key",
-                language = "hu",
+                languages = listOf("hu"),
                 terms = listOf("Rebel Yell", "Soniox", "dictation"),
             ),
             status = SetupStatus(accessibility = true, microphone = true, notifications = true),

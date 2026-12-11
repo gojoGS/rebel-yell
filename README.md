@@ -60,7 +60,7 @@ The app opens on a three-step onboarding flow and stays locked until every step 
 
 After the last step, **Start dictating** unlocks the setup screen. The bubble does not appear and dictation does not start until accessibility, microphone, and notifications are all granted; revoking any of them brings onboarding back at the missing step.
 
-Then paste the Soniox API key, choose the language (Hungarian is the default), and tap **Save settings**. Open any app with a text field, focus it, and tap the bubble.
+Then paste the Soniox API key, choose one or more dictation languages (Hungarian is the default), and tap **Save settings**. Open any app with a text field, focus it, and tap the bubble.
 
 Long-press the bubble to reopen Rebel Yell. Drag it anywhere; it snaps to the side.
 

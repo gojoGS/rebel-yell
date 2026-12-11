@@ -129,7 +129,7 @@ function usage() {
 Options:
   --repeat N            Run each preset N times (default 1)
   --preset a,b          Presets to run (default: all)
-  --lang xx             language_hints value (default hu)
+  --lang xx,yy          language_hints values (default hu)
   --terms a,b           context.terms
   --set key=value       Override a config field for every preset (repeatable)
   --fast                Send audio as fast as possible instead of real time
@@ -196,7 +196,9 @@ function buildConfig(options, preset) {
     num_channels: 1,
     client_reference_id: `soniox-compare/${preset}`,
   };
-  if (options.lang) config.language_hints = [options.lang];
+  if (options.lang) {
+    config.language_hints = options.lang.split(",").map((lang) => lang.trim()).filter(Boolean);
+  }
   if (options.terms.length) config.context = { terms: options.terms };
   Object.assign(config, PRESETS[preset], options.overrides);
   return config;

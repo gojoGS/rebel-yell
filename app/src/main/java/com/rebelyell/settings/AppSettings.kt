@@ -6,7 +6,7 @@ import com.rebelyell.BuildConfig
 
 data class AppSettings(
     val apiKey: String = "",
-    val language: String = "hu",
+    val languages: List<String> = listOf("hu"),
     val terms: List<String> = emptyList(),
     val enabled: Boolean = true,
 ) {
@@ -25,7 +25,7 @@ object SettingsStore {
         return AppSettings(
             apiKey = prefs.getString(KEY_API, "").orEmpty()
                 .ifBlank { BuildConfig.SONIOX_TOKEN },
-            language = prefs.getString(KEY_LANGUAGE, "hu").orEmpty().ifBlank { "hu" },
+            languages = parseLanguages(prefs.getString(KEY_LANGUAGE, "").orEmpty()),
             terms = parseTerms(prefs.getString(KEY_TERMS, "").orEmpty()),
             enabled = prefs.getBoolean(KEY_ENABLED, true),
         )
@@ -34,11 +34,19 @@ object SettingsStore {
     fun save(context: Context, settings: AppSettings) {
         prefs(context).edit()
             .putString(KEY_API, settings.apiKey.trim())
-            .putString(KEY_LANGUAGE, settings.language)
+            .putString(KEY_LANGUAGE, settings.languages.joinToString(","))
             .putString(KEY_TERMS, settings.terms.joinToString("\n"))
             .putBoolean(KEY_ENABLED, settings.enabled)
             .apply()
     }
+
+    /** Stored as a comma-separated list; older installs hold a single code. */
+    fun parseLanguages(raw: String): List<String> =
+        raw.split(',', ';', '\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .ifEmpty { listOf("hu") }
 
     fun parseTerms(raw: String): List<String> =
         raw.split(',', '\n', ';')
@@ -72,3 +80,9 @@ val supportedLanguages = listOf(
 
 fun languageLabel(code: String): String =
     supportedLanguages.firstOrNull { it.code == code }?.label ?: code
+
+fun languageSummary(codes: List<String>): String = when {
+    codes.isEmpty() -> "auto-detect"
+    codes.size <= 2 -> codes.joinToString(", ") { languageLabel(it) }
+    else -> "${languageLabel(codes.first())} +${codes.size - 1} more"
+}

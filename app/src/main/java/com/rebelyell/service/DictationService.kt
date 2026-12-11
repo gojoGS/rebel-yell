@@ -16,7 +16,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.rebelyell.audio.PcmRecorder
 import com.rebelyell.settings.SettingsStore
-import com.rebelyell.settings.languageLabel
+import com.rebelyell.settings.languageSummary
 import com.rebelyell.soniox.SonioxRealtimeClient
 
 class DictationService : Service() {
@@ -58,7 +58,7 @@ class DictationService : Service() {
 
         NotificationHelper.ensureChannel(this)
         try {
-            val notification = NotificationHelper.build(this, languageLabel(settings.language))
+            val notification = NotificationHelper.build(this, languageSummary(settings.languages))
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 ServiceCompat.startForeground(
                     this,
@@ -80,7 +80,7 @@ class DictationService : Service() {
 
         val realtime = SonioxRealtimeClient(
             apiKey = settings.apiKey,
-            language = settings.language,
+            languages = settings.languages,
             terms = settings.terms,
             listener = object : SonioxRealtimeClient.Listener {
                 override fun onOpen() {
