@@ -29,6 +29,11 @@ val hasReleaseSigning = releaseStoreFile.isNotBlank() &&
     releaseKeyAlias.isNotBlank() &&
     releaseKeyPassword.isNotBlank()
 
+// CI passes the version computed from the latest release tag so every build on
+// main bumps the major version. Local builds fall back to the checked-in values.
+val appVersionCode = providers.gradleProperty("versionCode").getOrElse("2").toInt()
+val appVersionName = providers.gradleProperty("versionName").getOrElse("1.0")
+
 android {
     namespace = "com.rebelyell"
     compileSdk = 36
@@ -37,8 +42,8 @@ android {
         applicationId = "com.rebelyell"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         vectorDrawables {
             useSupportLibrary = true
